@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>ECHO RUNNER — Your Past Is Chasing You</title>
+    <meta name="description" content="ECHO RUNNER is a neon cyberpunk 2D arcade survival game where your own past movements become hostile Echoes every 5 seconds." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+    <div id="app" class="app-shell">
+        <!-- Full-viewport live gameplay & ambient menu canvas -->
+        <canvas id="game-canvas" aria-label="Echo Runner Game Arena"></canvas>
+
+        <!-- =================== MAIN MENU =================== -->
+        <section id="menu-screen" class="screen-overlay is-active" aria-label="Main Menu">
+            <div class="menu-card">
+                <div class="menu-badge">NEURAL ARENA · V2.0</div>
+                <h1 class="game-logo">
+                    <span class="logo-echo">ECHO</span>
+                    <span class="logo-runner">RUNNER</span>
+                </h1>
+                <p class="game-tagline">YOUR PAST IS CHASING YOU.</p>
+
+                <div class="menu-best-strip">
+                    <div class="best-item">
+                        <span class="best-label">PERSONAL BEST</span>
+                        <span id="menu-best-score" class="best-value">0</span>
+                    </div>
+                    <div class="best-divider"></div>
+                    <div class="best-item">
+                        <span class="best-label">BEST TIME</span>
+                        <span id="menu-best-time" class="best-value best-time">00:00.0</span>
+                    </div>
+                </div>
+
+                <div class="menu-actions">
+                    <button id="btn-play" class="btn btn-primary" type="button">
+                        <span class="btn-glow"></span>
+                        <span class="btn-text">PLAY</span>
+                    </button>
+                    <div class="menu-sub-actions">
+                        <button id="btn-howto" class="btn btn-secondary" type="button">HOW TO PLAY</button>
+                        <button id="btn-settings" class="btn btn-secondary" type="button">SETTINGS</button>
+                    </div>
+                </div>
+
+                <div class="menu-hints">
+                    <span><kbd>WASD</kbd> / <kbd>ARROWS</kbd> MOVE</span>
+                    <span><kbd>SPACE</kbd> ABILITY</span>
+                    <span><kbd>ESC</kbd> PAUSE</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================== GAMEPLAY HUD =================== -->
+        <div id="hud-layer" class="hud-layer" aria-hidden="false">
+            <div class="hud-top">
+                <!-- Top-left: Score, Timer, Best -->
+                <div class="hud-panel hud-score-panel">
+                    <div class="hud-stat">
+                        <span class="hud-label">SCORE</span>
+                        <span id="hud-score" class="hud-value hud-value-accent">0</span>
+                    </div>
+                    <div class="hud-divider"></div>
+                    <div class="hud-stat">
+                        <span class="hud-label">TIME</span>
+                        <span id="hud-time" class="hud-value">00:00.0</span>
+                    </div>
+                    <div class="hud-divider hud-hide-xs"></div>
+                    <div class="hud-stat hud-hide-xs">
+                        <span class="hud-label">BEST</span>
+                        <span id="hud-best" class="hud-value hud-value-gold">0</span>
+                    </div>
+                </div>
+
+                <!-- Center pill: Tier, Combo & Echo Prediction badge -->
+                <div class="hud-center-pills">
+                    <span id="hud-tier" class="hud-pill hud-tier-pill">INIT</span>
+                    <span id="hud-combo" class="hud-pill hud-combo-pill">×1</span>
+                    <span id="hud-predict-badge" class="hud-pill hud-predict-pill">PREDICT</span>
+                </div>
+
+                <!-- Top-right: Echo countdown ring + Active Echo count + Pause -->
+                <div class="hud-right-group">
+                    <div class="hud-panel hud-echo-panel">
+                        <div class="echo-ring-wrap" title="Time until next Echo spawns">
+                            <svg class="echo-ring-svg" viewBox="0 0 36 36">
+                                <circle class="echo-ring-bg" cx="18" cy="18" r="15" />
+                                <circle id="hud-echo-ring-fg" class="echo-ring-fg" cx="18" cy="18" r="15" />
+                            </svg>
+                            <span id="hud-echo-countdown" class="echo-ring-text">5.0</span>
+                        </div>
+                        <div class="hud-stat">
+                            <span class="hud-label">ECHOES</span>
+                            <span class="hud-value hud-value-echo">
+                                <span id="hud-echo-active">0</span>
+                                <span class="hud-echo-total">/<span id="hud-echo-total">0</span></span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <button id="btn-pause" class="hud-pause-btn" type="button" aria-label="Pause Game" title="Pause (ESC)">
+                        <span></span><span></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bottom: Held ability slot + Active power-up timers -->
+            <div class="hud-bottom">
+                <button id="hud-held-slot" class="hud-ability-slot" type="button" title="Press SPACE to activate">
+                    <span id="hud-held-icon" class="ability-icon">◇</span>
+                    <span id="hud-held-label" class="ability-label">NO ABILITY</span>
+                </button>
+                <div id="hud-active-powerups" class="hud-active-powerups"></div>
+            </div>
+        </div>
+
+        <!-- =================== MOBILE TOUCH CONTROLS =================== -->
+        <div id="mobile-controls" class="mobile-controls" aria-hidden="true">
+            <div id="virtual-joystick" class="virtual-joystick" role="application" aria-label="Movement Joystick">
+                <div class="joystick-ring"></div>
+                <div id="joystick-knob" class="joystick-knob"></div>
+            </div>
+            <button id="btn-mobile-ability" class="mobile-ability-btn" type="button" aria-label="Activate Ability">
+                <span id="mobile-ability-label">SKILL</span>
+            </button>
+        </div>
+
+        <!-- =================== PAUSE OVERLAY =================== -->
+        <section id="pause-screen" class="screen-overlay screen-dim" aria-label="Paused">
+            <div class="modal-card compact-card">
+                <div class="modal-kicker">SIMULATION HALTED</div>
+                <h2 class="modal-title">PAUSED</h2>
+                <div class="pause-actions">
+                    <button id="btn-resume" class="btn btn-primary" type="button">
+                        <span class="btn-glow"></span>
+                        <span class="btn-text">RESUME</span>
+                    </button>
+                    <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART</button>
+                    <button id="btn-pause-mute" class="btn btn-secondary" type="button">SOUND: ON</button>
+                    <button id="btn-pause-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================== GAME OVER OVERLAY =================== -->
+        <section id="gameover-screen" class="screen-overlay screen-dim" aria-label="Game Over">
+            <div class="modal-card gameover-card">
+                <div id="go-new-best" class="new-best-banner">★ NEW PERSONAL BEST ★</div>
+                <h2 class="modal-title title-danger">GAME OVER</h2>
+                <p class="gameover-sub">YOUR PAST CAUGHT UP WITH YOU.</p>
+
+                <div class="gameover-stats">
+                    <div class="go-stat-box">
+                        <span class="go-stat-label">FINAL SCORE</span>
+                        <span id="go-score" class="go-stat-val accent">0</span>
+                    </div>
+                    <div class="go-stat-box">
+                        <span class="go-stat-label">SURVIVAL TIME</span>
+                        <span id="go-time" class="go-stat-val">00:00.0</span>
+                    </div>
+                    <div class="go-stat-box">
+                        <span class="go-stat-label">ECHOES CREATED</span>
+                        <span id="go-echoes" class="go-stat-val echo">0</span>
+                    </div>
+                    <div class="go-stat-box">
+                        <span class="go-stat-label">PERSONAL BEST</span>
+                        <span id="go-best" class="go-stat-val gold">0</span>
+                    </div>
+                </div>
+
+                <div class="pause-actions">
+                    <button id="btn-go-restart" class="btn btn-primary" type="button">
+                        <span class="btn-glow"></span>
+                        <span class="btn-text">RUN AGAIN</span>
+                    </button>
+                    <button id="btn-go-menu" class="btn btn-secondary" type="button">MAIN MENU</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================== HOW TO PLAY MODAL =================== -->
+        <section id="howto-modal" class="screen-overlay screen-dim" aria-label="How To Play">
+            <div class="modal-card wide-card">
+                <div class="modal-header">
+                    <div>
+                        <div class="modal-kicker">TACTICAL BRIEFING</div>
+                        <h2 class="modal-title">HOW TO PLAY</h2>
+                    </div>
+                    <button id="btn-howto-close" class="icon-close-btn" type="button" aria-label="Close">✕</button>
+                </div>
+
+                <div class="howto-grid">
+                    <div class="howto-step">
+                        <canvas id="howto-demo-1" width="220" height="84" class="howto-canvas"></canvas>
+                        <h3>1. Move &amp; Record</h3>
+                        <p>Move smoothly with <kbd>WASD</kbd> or <kbd>Arrow Keys</kbd>. Every position and direction is recorded in real time.</p>
+                    </div>
+                    <div class="howto-step">
+                        <canvas id="howto-demo-2" width="220" height="84" class="howto-canvas"></canvas>
+                        <h3>2. Echo Spawns Every 5s</h3>
+                        <p>A purple Echo replays your previous 5 seconds accurately. Watch the warning distortion before it materializes.</p>
+                    </div>
+                    <div class="howto-step">
+                        <canvas id="howto-demo-3" width="220" height="84" class="howto-canvas"></canvas>
+                        <h3>3. Survive &amp; Power Up</h3>
+                        <p>Dodge Echoes &amp; moving hazards, collect gold shards (+5), and store power-ups to trigger with <kbd>SPACE</kbd>.</p>
+                    </div>
+                </div>
+
+                <div class="powerup-legend">
+                    <div class="legend-chip" style="--c:#38BDF8"><strong>SLOW</strong> Slows Echoes</div>
+                    <div class="legend-chip" style="--c:#00F5D4"><strong>SHLD</strong> Blocks 1 Hit</div>
+                    <div class="legend-chip" style="--c:#E879F9"><strong>PHSE</strong> Pass Walls</div>
+                    <div class="legend-chip" style="--c:#FFD166"><strong>EMP</strong> Clear Echoes</div>
+                </div>
+
+                <div class="modal-footer">
+                    <button id="btn-howto-play" class="btn btn-primary" type="button">
+                        <span class="btn-glow"></span>
+                        <span class="btn-text">PLAY NOW</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================== SETTINGS MODAL =================== -->
+        <section id="settings-modal" class="screen-overlay screen-dim" aria-label="Settings">
+            <div class="modal-card compact-card">
+                <div class="modal-header">
+                    <div>
+                        <div class="modal-kicker">SYSTEM CONFIG</div>
+                        <h2 class="modal-title">SETTINGS</h2>
+                    </div>
+                    <button id="btn-settings-close" class="icon-close-btn" type="button" aria-label="Close">✕</button>
+                </div>
+
+                <div class="settings-list">
+                    <label class="setting-row">
+                        <span>Music Volume</span>
+                        <div class="slider-wrap">
+                            <input id="opt-music" type="range" min="0" max="100" value="35" />
+                            <span id="opt-music-val" class="slider-val">35%</span>
+                        </div>
+                    </label>
+                    <label class="setting-row">
+                        <span>SFX Volume</span>
+                        <div class="slider-wrap">
+                            <input id="opt-sfx" type="range" min="0" max="100" value="65" />
+                            <span id="opt-sfx-val" class="slider-val">65%</span>
+                        </div>
+                    </label>
+                    <label class="setting-row toggle-row">
+                        <span>Mute All Audio</span>
+                        <input id="opt-mute" type="checkbox" class="cyber-toggle" />
+                    </label>
+                    <label class="setting-row">
+                        <span>Graphics Quality</span>
+                        <select id="opt-quality" class="cyber-select">
+                            <option value="high">High</option>
+                            <option value="medium">Medium</option>
+                            <option value="low">Low</option>
+                        </select>
+                    </label>
+                    <label class="setting-row">
+                        <span>Echo Prediction</span>
+                        <select id="opt-prediction" class="cyber-select">
+                            <option value="auto">Auto (15s+)</option>
+                            <option value="on">Always On</option>
+                            <option value="off">Off</option>
+                        </select>
+                    </label>
+                    <label class="setting-row toggle-row">
+                        <span>Reduced Motion</span>
+                        <input id="opt-reduced-motion" type="checkbox" class="cyber-toggle" />
+                    </label>
+                </div>
+
+                <div class="settings-footer">
+                    <button id="btn-reset-records" class="btn btn-ghost btn-danger-text" type="button">RESET RECORDS</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="js/bundle.js"></script>
+</body>
+</html>

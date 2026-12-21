@@ -1,0 +1,86 @@
+/* =========================================================
+   ECHO RUNNER — Responsive & Touch Device Overrides
+   ========================================================= */
+
+@media (hover: none) and (pointer: coarse) {
+    .mobile-controls.is-active {
+        display: block;
+    }
+
+    .hud-bottom {
+        padding-bottom: 6px;
+    }
+}
+
+@media (max-width: 820px) {
+    .hud-center-pills {
+        display: none;
+    }
+
+    .howto-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .powerup-legend {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .hud-layer {
+        padding: 8px 10px 10px;
+    }
+
+    .hud-panel {
+        gap: 10px;
+        padding: 6px 10px;
+    }
+
+    .hud-stat {
+        min-width: 40px;
+    }
+
+    .hud-value {
+        font-size: 17px;
+    }
+
+    .hud-hide-xs {
+        display: none;
+    }
+
+    .hud-pause-btn {
+        width: 36px;
+        height: 36px;
+    }
+
+    .echo-ring-wrap,
+    .echo-ring-svg {
+        width: 28px;
+        height: 28px;
+    }
+
+    .echo-ring-text {
+        font-size: 9.5px;
+    }
+
+    .menu-card {
+        padding: 26px 20px 22px;
+    }
+
+    .gameover-stats {
+        gap: 8px;
+    }
+
+    .go-stat-val {
+        font-size: 20px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hud-ability-slot.has-item {
+        animation: none;
+    }
+    .btn-primary:hover .btn-glow {
+        transition: none;
+    }
+}
